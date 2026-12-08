@@ -40,6 +40,29 @@ kube-apiserver-arg:
 %{ endif }
 EOF
 
+%{ if INITIAL_MASTER && CANAL_MANIFEST != "" ~}
+# Bootstrap the canal config (private-network VXLAN, MTU) so canal starts with
+# it instead of on the public interface. RKE2 re-applies files in this
+# directory at every start, which would later override changes made through
+# Terraform, so the file is removed again once RKE2 has applied it. Removing it
+# (and its Addon record) does not delete the object; Terraform then owns it.
+mkdir -p /var/lib/rancher/rke2/server/manifests
+cat <<'CANAL_EOF' > /var/lib/rancher/rke2/server/manifests/zz-bootstrap-canal.yaml
+${CANAL_MANIFEST}
+CANAL_EOF
+%{ endif ~}
 sudo curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION="${INSTALL_RKE2_VERSION}" sh -
 sudo systemctl enable rke2-server.service
 sudo systemctl start rke2-server.service
+%{ if INITIAL_MASTER && CANAL_MANIFEST != "" ~}
+
+KUBECTL="/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml"
+for i in $(seq 1 60); do
+  $KUBECTL -n kube-system get helmchartconfig rke2-canal >/dev/null 2>&1 && break
+  sleep 5
+done
+# Always removed, even after a timeout: worst case is the old behaviour
+# (config applied later by Terraform, canal restart needed).
+rm -f /var/lib/rancher/rke2/server/manifests/zz-bootstrap-canal.yaml
+$KUBECTL -n kube-system delete addon zz-bootstrap-canal --ignore-not-found >/dev/null 2>&1 || true
+%{ endif ~}

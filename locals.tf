@@ -5,6 +5,13 @@ locals {
   client_key                   = data.remote_file.kubeconfig.content == "" ? "" : base64decode(yamldecode(data.remote_file.kubeconfig.content).users[0].user.client-key-data)
   client_cert                  = data.remote_file.kubeconfig.content == "" ? "" : base64decode(yamldecode(data.remote_file.kubeconfig.content).users[0].user.client-certificate-data)
   cluster_host                 = "https://${local.management_lb_ipv4}:6443"
+  # Rendered once and used twice: by kubectl_manifest.canal_configuration and,
+  # on the first master of a new cluster, as a bootstrap manifest file (see
+  # scripts/rke-master.sh.tpl). Both must stay identical.
+  canal_manifest = var.canal_flannel_iface_regex == "" ? "" : templatefile("${path.module}/templates/values/canal.yaml", {
+    IFACE_REGEX = var.canal_flannel_iface_regex
+    VETH_MTU    = var.canal_veth_mtu
+  })
   kube_config                  = replace(data.remote_file.kubeconfig.content, "https://127.0.0.1:6443", local.cluster_host)
 
   istio_charts_url = "https://istio-release.storage.googleapis.com/charts"

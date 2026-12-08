@@ -30,6 +30,7 @@ resource "hcloud_server" "master" {
     EXPOSE_METRICS       = var.cluster_configuration.monitoring_stack.preinstall || var.expose_kubernetes_metrics
     RKE_TOKEN            = random_password.rke2_token.result
     INITIAL_MASTER       = count.index == 0 && !local.cluster_loadbalancer_running
+    CANAL_MANIFEST       = local.canal_manifest
     SERVER_ADDRESS       = hcloud_load_balancer.management_lb.ipv4
     INSTALL_RKE2_VERSION = var.rke2_version
     RKE2_CNI             = var.rke2_cni
