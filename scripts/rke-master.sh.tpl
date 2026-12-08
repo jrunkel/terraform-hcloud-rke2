@@ -83,7 +83,14 @@ CANAL_EOF
 %{ endif ~}
 sudo curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION="${INSTALL_RKE2_VERSION}" sh -
 sudo systemctl enable rke2-server.service
+%{ if INITIAL_MASTER ~}
 sudo systemctl start rke2-server.service
+%{ else ~}
+# Joining nodes reach the cluster only through the management load balancer,
+# which Terraform sets up after all masters exist. Do not wait for RKE2 to
+# join here; it retries on its own until the load balancer is ready.
+sudo systemctl start --no-block rke2-server.service
+%{ endif ~}
 %{ if INITIAL_MASTER && CANAL_MANIFEST != "" ~}
 
 KUBECTL="/var/lib/rancher/rke2/bin/kubectl --kubeconfig /etc/rancher/rke2/rke2.yaml"

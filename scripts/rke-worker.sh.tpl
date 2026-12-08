@@ -47,7 +47,10 @@ EOF
 
 sudo curl -sfL https://get.rke2.io | INSTALL_RKE2_TYPE="agent" INSTALL_RKE2_VERSION="${INSTALL_RKE2_VERSION}" sh -
 sudo systemctl enable rke2-agent.service
-sudo systemctl start rke2-agent.service
+# Joining nodes reach the cluster only through the management load balancer,
+# which Terraform sets up after all masters exist. Do not wait for RKE2 to
+# join here; it retries on its own until the load balancer is ready.
+sudo systemctl start --no-block rke2-agent.service
 SETUP_EOF
 chmod 700 /usr/local/lib/rke2-node-setup/setup.sh
 
