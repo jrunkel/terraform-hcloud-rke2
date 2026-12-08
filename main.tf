@@ -26,6 +26,9 @@ resource "hcloud_server" "master" {
   location    = element(var.node_locations, count.index)
   ssh_keys     = [hcloud_ssh_key.main.id]
   firewall_ids = var.firewall_ids
+  # Applies to newly created servers only (see ignore_changes below). Existing
+  # servers are moved into the group by hand while powered off.
+  placement_group_id = var.spread_placement_groups ? hcloud_placement_group.master[0].id : null
   user_data = templatefile("${path.module}/scripts/rke-master.sh.tpl", {
     EXPOSE_METRICS       = var.cluster_configuration.monitoring_stack.preinstall || var.expose_kubernetes_metrics
     RKE_TOKEN            = random_password.rke2_token.result
@@ -62,7 +65,8 @@ resource "hcloud_server" "master" {
     ignore_changes = [
       user_data,
       image,
-      server_type
+      server_type,
+      placement_group_id
     ]
     create_before_destroy = true
   }
@@ -85,6 +89,9 @@ resource "hcloud_server" "worker" {
   location    = element(var.node_locations, count.index)
   ssh_keys     = [hcloud_ssh_key.main.id]
   firewall_ids = var.firewall_ids
+  # Applies to newly created servers only (see ignore_changes below). Existing
+  # servers are moved into the group by hand while powered off.
+  placement_group_id = var.spread_placement_groups ? hcloud_placement_group.worker[0].id : null
   user_data = templatefile("${path.module}/scripts/rke-worker.sh.tpl", {
     RKE_TOKEN            = random_password.rke2_token.result
     SERVER_ADDRESS       = hcloud_load_balancer.management_lb.ipv4
@@ -116,7 +123,8 @@ resource "hcloud_server" "worker" {
     ignore_changes = [
       user_data,
       image,
-      server_type
+      server_type,
+      placement_group_id
     ]
     create_before_destroy = true
   }

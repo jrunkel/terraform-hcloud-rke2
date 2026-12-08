@@ -259,6 +259,12 @@ variable "firewall_ids" {
   description = "IDs of Hetzner Cloud Firewalls to attach to all master and worker nodes at creation time. Firewalls only filter the public interfaces; cluster traffic on the private network is unaffected."
 }
 
+variable "spread_placement_groups" {
+  type        = bool
+  default     = false
+  description = "Create one spread placement group for masters and one for workers, so each node runs on its own physical host. Only newly created servers join automatically; existing servers must be added while powered off (hcloud server add-to-placement-group). At most 10 servers per group, including the extra server create_before_destroy adds while a node is replaced."
+}
+
 variable "canal_flannel_iface_regex" {
   type        = string
   default     = ""
