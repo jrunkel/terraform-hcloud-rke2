@@ -44,9 +44,11 @@ resource "hcloud_server" "master" {
 
   provisioner "remote-exec" {
     inline = [
-      "echo 'Waiting for cloud-init to complete...'",
+      "echo 'Waiting for cloud-init and the node setup to complete...'",
       "cloud-init status --wait > /dev/null || { tail -n 20 /var/log/cloud-init-output.log; exit 1; }",
-      "echo 'Completed cloud-init!'"
+      "for i in $(seq 1 540); do s=$(systemctl show -p ActiveState --value rke2-node-setup.service); [ \"$s\" = active ] || [ \"$s\" = failed ] && break; sleep 5; done",
+      "systemctl is-active --quiet rke2-node-setup.service || { journalctl -u rke2-node-setup.service -n 30 --no-pager; exit 1; }",
+      "echo 'Completed node setup!'"
     ]
     connection {
       type        = "ssh"
@@ -96,9 +98,11 @@ resource "hcloud_server" "worker" {
 
   provisioner "remote-exec" {
     inline = [
-      "echo 'Waiting for cloud-init to complete...'",
+      "echo 'Waiting for cloud-init and the node setup to complete...'",
       "cloud-init status --wait > /dev/null || { tail -n 20 /var/log/cloud-init-output.log; exit 1; }",
-      "echo 'Completed cloud-init!'"
+      "for i in $(seq 1 540); do s=$(systemctl show -p ActiveState --value rke2-node-setup.service); [ \"$s\" = active ] || [ \"$s\" = failed ] && break; sleep 5; done",
+      "systemctl is-active --quiet rke2-node-setup.service || { journalctl -u rke2-node-setup.service -n 30 --no-pager; exit 1; }",
+      "echo 'Completed node setup!'"
     ]
     connection {
       type        = "ssh"
