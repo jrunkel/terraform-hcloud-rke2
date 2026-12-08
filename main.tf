@@ -45,7 +45,7 @@ resource "hcloud_server" "master" {
   provisioner "remote-exec" {
     inline = [
       "echo 'Waiting for cloud-init to complete...'",
-      "cloud-init status --wait > /dev/null",
+      "cloud-init status --wait > /dev/null || { tail -n 20 /var/log/cloud-init-output.log; exit 1; }",
       "echo 'Completed cloud-init!'"
     ]
     connection {
@@ -97,7 +97,7 @@ resource "hcloud_server" "worker" {
   provisioner "remote-exec" {
     inline = [
       "echo 'Waiting for cloud-init to complete...'",
-      "cloud-init status --wait > /dev/null",
+      "cloud-init status --wait > /dev/null || { tail -n 20 /var/log/cloud-init-output.log; exit 1; }",
       "echo 'Completed cloud-init!'"
     ]
     connection {
