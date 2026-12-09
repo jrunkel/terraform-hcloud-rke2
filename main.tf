@@ -30,6 +30,7 @@ resource "hcloud_server" "master" {
     EXPOSE_METRICS       = var.cluster_configuration.monitoring_stack.preinstall || var.expose_kubernetes_metrics
     RKE_TOKEN            = random_password.rke2_token.result
     INITIAL_MASTER       = count.index == 0 && !local.cluster_loadbalancer_running
+    CANAL_MANIFEST       = local.canal_manifest
     SERVER_ADDRESS       = hcloud_load_balancer.management_lb.ipv4
     INSTALL_RKE2_VERSION = var.rke2_version
     RKE2_CNI             = var.rke2_cni
@@ -43,9 +44,11 @@ resource "hcloud_server" "master" {
 
   provisioner "remote-exec" {
     inline = [
-      "echo 'Waiting for cloud-init to complete...'",
-      "cloud-init status --wait > /dev/null",
-      "echo 'Completed cloud-init!'"
+      "echo 'Waiting for cloud-init and the node setup to complete...'",
+      "cloud-init status --wait > /dev/null || { tail -n 20 /var/log/cloud-init-output.log; exit 1; }",
+      "for i in $(seq 1 540); do s=$(systemctl show -p ActiveState --value rke2-node-setup.service); [ \"$s\" = active ] || [ \"$s\" = failed ] && break; sleep 5; done",
+      "systemctl is-active --quiet rke2-node-setup.service || { journalctl -u rke2-node-setup.service -n 30 --no-pager; exit 1; }",
+      "echo 'Completed node setup!'"
     ]
     connection {
       type        = "ssh"
@@ -95,9 +98,11 @@ resource "hcloud_server" "worker" {
 
   provisioner "remote-exec" {
     inline = [
-      "echo 'Waiting for cloud-init to complete...'",
-      "cloud-init status --wait > /dev/null",
-      "echo 'Completed cloud-init!'"
+      "echo 'Waiting for cloud-init and the node setup to complete...'",
+      "cloud-init status --wait > /dev/null || { tail -n 20 /var/log/cloud-init-output.log; exit 1; }",
+      "for i in $(seq 1 540); do s=$(systemctl show -p ActiveState --value rke2-node-setup.service); [ \"$s\" = active ] || [ \"$s\" = failed ] && break; sleep 5; done",
+      "systemctl is-active --quiet rke2-node-setup.service || { journalctl -u rke2-node-setup.service -n 30 --no-pager; exit 1; }",
+      "echo 'Completed node setup!'"
     ]
     connection {
       type        = "ssh"

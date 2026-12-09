@@ -59,6 +59,20 @@ resource "hcloud_load_balancer_service" "management_lb_ssh_service" {
   listen_port      = 22
   destination_port = 22
   depends_on       = [hcloud_load_balancer_target.management_lb_targets]
+
+  # On a new cluster the LB refuses connections until its health checks pass.
+  # Wait for that here (Terraform retries the connection until the timeout),
+  # so data.remote_file.kubeconfig does not fail. Runs only on creation.
+  provisioner "remote-exec" {
+    inline = ["true"]
+    connection {
+      type        = "ssh"
+      host        = local.management_lb_ipv4
+      user        = "root"
+      private_key = tls_private_key.machines.private_key_openssh
+      timeout     = "10m"
+    }
+  }
 }
 
 resource "hcloud_load_balancer_service" "management_lb_register_service" {

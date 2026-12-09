@@ -1,6 +1,7 @@
 data "remote_file" "kubeconfig" {
   depends_on = [
-    time_sleep.wait_30_seconds
+    time_sleep.wait_30_seconds,
+    hcloud_load_balancer_service.management_lb_ssh_service
   ]
   conn {
     host        = local.management_lb_ipv4
