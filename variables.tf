@@ -2,7 +2,7 @@ variable "additional_tcp_services" {
   description = "List of port/service pairs"
   type = list(
     object({
-      port   = string
+      port    = string
       service = string
     })
   )
@@ -293,4 +293,10 @@ variable "management_lb_https" {
   type        = bool
   default     = true
   description = "Expose port 443 (proxy protocol) on the management LB, forwarded to the ingress on the masters. Not needed when all sites point at the web LB."
+}
+
+variable "nodelocal_dns_cache" {
+  type        = bool
+  default     = false
+  description = "Run NodeLocal DNSCache (rke2-coredns nodelocal) on every node. Pods then resolve on their own node, so a CoreDNS pod on a failed node no longer swallows queries until the node turns NotReady. Assumes kube-proxy in iptables mode (the RKE2 default)."
 }
