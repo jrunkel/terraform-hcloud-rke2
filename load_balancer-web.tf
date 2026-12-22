@@ -28,18 +28,41 @@ resource "hcloud_load_balancer_service" "web_lb_tcp_80_service" {
   load_balancer_id = hcloud_load_balancer.web_lb.id
   protocol         = "tcp"
   listen_port      = 80
-  destination_port = 80
+  destination_port = local.lb_http_port
   depends_on       = [hcloud_load_balancer_target.web_lb_targets, hcloud_server.worker]
   proxyprotocol    = true
+
+  health_check {
+    protocol = "tcp"
+    port     = local.lb_http_port
+    interval = 15
+    timeout  = 10
+    retries  = 3
+  }
 }
 
 resource "hcloud_load_balancer_service" "web_lb_tcp_https_service" {
   load_balancer_id = hcloud_load_balancer.web_lb.id
   protocol         = "tcp"
   listen_port      = 443
-  destination_port = 443
+  destination_port = local.lb_https_port
   proxyprotocol    = true
   depends_on       = [hcloud_load_balancer_target.web_lb_targets]
+
+  health_check {
+    protocol = "tcp"
+    port     = local.lb_https_port
+    interval = 15
+    timeout  = 10
+    retries  = 3
+  }
+
+  lifecycle {
+    precondition {
+      condition     = var.ingress_controller == "dual" || var.ingress_controller == (var.lb_ingress_target == "traefik" ? "traefik" : "ingress-nginx")
+      error_message = "lb_ingress_target must be a controller that ingress_controller deploys."
+    }
+  }
 }
 
 resource "hcloud_load_balancer_service" "web_lb_service" {

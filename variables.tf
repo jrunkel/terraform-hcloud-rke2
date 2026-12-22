@@ -280,7 +280,7 @@ variable "canal_veth_mtu" {
 variable "ingress_on_control_plane" {
   type        = bool
   default     = false
-  description = "Let the rke2-ingress-nginx DaemonSet tolerate the control-plane NoSchedule taint, so ingress pods (hostPorts 80/443 and additional_tcp_services) also run on the masters behind the management LB. Other workloads stay off the masters."
+  description = "Let the ingress controller DaemonSets tolerate the control-plane NoSchedule taint, so ingress pods (hostPorts 80/443 and additional_tcp_services) also run on the masters behind the management LB. Other workloads stay off the masters."
 }
 
 variable "management_lb_http" {
@@ -299,4 +299,32 @@ variable "nodelocal_dns_cache" {
   type        = bool
   default     = false
   description = "Run NodeLocal DNSCache (rke2-coredns nodelocal) on every node. Pods then resolve on their own node, so a CoreDNS pod on a failed node no longer swallows queries until the node turns NotReady. Assumes kube-proxy in iptables mode (the RKE2 default)."
+}
+
+variable "ingress_controller" {
+  type        = string
+  default     = "ingress-nginx"
+  description = "Ingress controllers RKE2 deploys: ingress-nginx, traefik, or dual (both, to migrate). Written to the config of new servers only; on existing servers set ingress-controller in /etc/rancher/rke2/config.yaml by hand and restart rke2-server. Traefik uses host ports 8000/8443 and, for additional_tcp_services, port + 10000, so it can run next to ingress-nginx."
+
+  validation {
+    condition     = contains(["ingress-nginx", "dual", "traefik"], var.ingress_controller)
+    error_message = "ingress_controller must be ingress-nginx, dual or traefik."
+  }
+}
+
+variable "lb_ingress_target" {
+  type        = string
+  default     = "ingress-nginx"
+  description = "Ingress controller the load balancers forward HTTP(S) and additional_tcp_services to (ingress-nginx or traefik). Only the destination ports change."
+
+  validation {
+    condition     = contains(["ingress-nginx", "traefik"], var.lb_ingress_target)
+    error_message = "lb_ingress_target must be ingress-nginx or traefik."
+  }
+}
+
+variable "traefik_hsts_max_age" {
+  type        = number
+  default     = 0
+  description = "Strict-Transport-Security max-age (with includeSubDomains) that Traefik adds to all HTTPS responses; 0 disables it."
 }

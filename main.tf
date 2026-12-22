@@ -37,6 +37,7 @@ resource "hcloud_server" "master" {
     SERVER_ADDRESS       = hcloud_load_balancer.management_lb.ipv4
     INSTALL_RKE2_VERSION = var.rke2_version
     RKE2_CNI             = var.rke2_cni
+    INGRESS_CONTROLLERS  = local.rke2_ingresses
     OIDC_URL             = "https://${local.oidc_issuer_subdomain}"
   })
 

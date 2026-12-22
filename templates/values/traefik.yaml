@@ -1,0 +1,72 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: rke2-traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+%{ if TOLERATE_CP ~}
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+%{ endif ~}
+    providers:
+      # Native Ingress provider only for class traefik, so ingresses without
+      # a class are handled once, by the ingress-nginx compatible provider.
+      kubernetesIngress:
+        ingressClass: traefik
+      kubernetesIngressNGINX:
+        enabled: true
+        watchIngressWithoutClass: true
+    ports:
+      web:
+        hostPort: ${WEB_PORT}
+        proxyProtocol:
+          trustedIPs:
+            - ${PROXY_CIDR}
+      websecure:
+        hostPort: ${WEBSECURE_PORT}
+        proxyProtocol:
+          trustedIPs:
+            - ${PROXY_CIDR}
+%{ if HSTS_MAX_AGE > 0 ~}
+        http:
+          middlewares:
+            - kube-system-hsts@kubernetescrd
+%{ endif ~}
+%{ for s in TCP_SERVICES ~}
+      tcp-${s.port}:
+        port: ${s.port}
+        hostPort: ${s.host_port}
+        expose:
+          default: false
+        protocol: TCP
+%{ endfor ~}
+    extraObjects:
+%{ if HSTS_MAX_AGE > 0 ~}
+      - apiVersion: traefik.io/v1alpha1
+        kind: Middleware
+        metadata:
+          name: hsts
+          namespace: kube-system
+        spec:
+          headers:
+            stsSeconds: ${HSTS_MAX_AGE}
+            stsIncludeSubdomains: true
+%{ endif ~}
+%{ for s in TCP_SERVICES ~}
+      - apiVersion: traefik.io/v1alpha1
+        kind: IngressRouteTCP
+        metadata:
+          name: tcp-${s.port}
+          namespace: ${s.namespace}
+        spec:
+          entryPoints:
+            - tcp-${s.port}
+          routes:
+            - match: HostSNI(`*`)
+              services:
+                - name: ${s.name}
+                  port: ${s.service_port}
+%{ endfor ~}
