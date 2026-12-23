@@ -1,0 +1,76 @@
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: rke2-traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+%{ if TOLERATE_CP ~}
+    tolerations:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+        effect: NoSchedule
+%{ endif ~}
+    # The Ingress provider serves ingresses without a class (like
+    # ingress-nginx), so both controllers can serve the same ingresses.
+    # Ingress status is left to ingress-nginx to avoid both writing it.
+    providers:
+      kubernetesIngress:
+        publishedService:
+          enabled: false
+    # HTTP routers attach to web and websecure only, not to TCP entrypoints.
+    ports:
+      web:
+        asDefault: true
+        hostPort: ${WEB_PORT}
+        proxyProtocol:
+          trustedIPs:
+            - ${PROXY_CIDR}
+      websecure:
+        asDefault: true
+        hostPort: ${WEBSECURE_PORT}
+        proxyProtocol:
+          trustedIPs:
+            - ${PROXY_CIDR}
+%{ if HSTS_MAX_AGE > 0 ~}
+        http:
+          middlewares:
+            - kube-system-hsts@kubernetescrd
+%{ endif ~}
+%{ for s in TCP_SERVICES ~}
+      tcp-${s.port}:
+        port: ${s.port}
+        hostPort: ${s.host_port}
+        expose:
+          default: false
+        protocol: TCP
+%{ endfor ~}
+    extraObjects:
+%{ if HSTS_MAX_AGE > 0 ~}
+      - apiVersion: traefik.io/v1alpha1
+        kind: Middleware
+        metadata:
+          name: hsts
+          namespace: kube-system
+        spec:
+          headers:
+            stsSeconds: ${HSTS_MAX_AGE}
+            stsIncludeSubdomains: true
+%{ endif ~}
+%{ for s in TCP_SERVICES ~}
+      - apiVersion: traefik.io/v1alpha1
+        kind: IngressRouteTCP
+        metadata:
+          name: tcp-${s.port}
+          namespace: ${s.namespace}
+          annotations:
+            kubernetes.io/ingress.class: traefik
+        spec:
+          entryPoints:
+            - tcp-${s.port}
+          routes:
+            - match: HostSNI(`*`)
+              services:
+                - name: ${s.name}
+                  port: ${s.service_port}
+%{ endfor ~}

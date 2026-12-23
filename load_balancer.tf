@@ -29,9 +29,17 @@ resource "hcloud_load_balancer_service" "management_lb_tcp_80_service" {
   load_balancer_id = hcloud_load_balancer.management_lb.id
   protocol         = "tcp"
   listen_port      = 80
-  destination_port = 80
+  destination_port = local.lb_http_port
   depends_on       = [hcloud_load_balancer_target.management_lb_targets]
   proxyprotocol    = true
+
+  health_check {
+    protocol = "tcp"
+    port     = local.lb_http_port
+    interval = 15
+    timeout  = 10
+    retries  = 3
+  }
 }
 
 resource "hcloud_load_balancer_service" "management_lb_tcp_https_service" {
@@ -39,9 +47,17 @@ resource "hcloud_load_balancer_service" "management_lb_tcp_https_service" {
   load_balancer_id = hcloud_load_balancer.management_lb.id
   protocol         = "tcp"
   listen_port      = 443
-  destination_port = 443
+  destination_port = local.lb_https_port
   proxyprotocol    = true
   depends_on       = [hcloud_load_balancer_target.management_lb_targets]
+
+  health_check {
+    protocol = "tcp"
+    port     = local.lb_https_port
+    interval = 15
+    timeout  = 10
+    retries  = 3
+  }
 }
 
 
@@ -88,8 +104,16 @@ resource "hcloud_load_balancer_service" "management_lb_service" {
   load_balancer_id = hcloud_load_balancer.management_lb.id
   protocol         = "tcp"
   listen_port      = tonumber(each.value)
-  destination_port = tonumber(each.value)
+  destination_port = local.lb_tcp_destination[each.value]
   depends_on       = [hcloud_load_balancer_target.management_lb_targets]
+
+  health_check {
+    protocol = "tcp"
+    port     = local.lb_tcp_destination[each.value]
+    interval = 15
+    timeout  = 10
+    retries  = 3
+  }
 }
 
 moved {

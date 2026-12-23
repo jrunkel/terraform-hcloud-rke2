@@ -49,6 +49,10 @@ tls-san:
   - ${SERVER_ADDRESS}
 cloud-provider-name: external
 cni: ${RKE2_CNI}
+ingress-controller:
+%{ for c in INGRESS_CONTROLLERS ~}
+  - ${c}
+%{ endfor ~}
 node-ip: $NODE_IP
 node-taint:
   - "node-role.kubernetes.io/control-plane:NoSchedule"
