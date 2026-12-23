@@ -304,7 +304,7 @@ variable "nodelocal_dns_cache" {
 variable "ingress_controller" {
   type        = string
   default     = "ingress-nginx"
-  description = "Ingress controllers RKE2 deploys: ingress-nginx, traefik, or dual (both, to migrate). Written to the config of new servers only; on existing servers set ingress-controller in /etc/rancher/rke2/config.yaml by hand and restart rke2-server. Traefik uses host ports 8000/8443 and, for additional_tcp_services, port + 10000, so it can run next to ingress-nginx."
+  description = "Ingress controllers RKE2 deploys: ingress-nginx, traefik, or dual (both, to migrate). Written to the config of new servers only; on existing servers set ingress-controller in /etc/rancher/rke2/config.yaml by hand and restart rke2-server. Traefik uses host ports 8000/8443 and, for additional_tcp_services, port + 10000, so it can run next to ingress-nginx; like ingress-nginx, it serves ingresses without a class."
 
   validation {
     condition     = contains(["ingress-nginx", "dual", "traefik"], var.ingress_controller)

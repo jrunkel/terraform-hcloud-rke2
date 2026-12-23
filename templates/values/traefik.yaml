@@ -11,21 +11,23 @@ spec:
         operator: Exists
         effect: NoSchedule
 %{ endif ~}
+    # The Ingress provider serves ingresses without a class (like
+    # ingress-nginx), so both controllers can serve the same ingresses.
+    # Ingress status is left to ingress-nginx to avoid both writing it.
     providers:
-      # Native Ingress provider only for class traefik, so ingresses without
-      # a class are handled once, by the ingress-nginx compatible provider.
       kubernetesIngress:
-        ingressClass: traefik
-      kubernetesIngressNGINX:
-        enabled: true
-        watchIngressWithoutClass: true
+        publishedService:
+          enabled: false
+    # HTTP routers attach to web and websecure only, not to TCP entrypoints.
     ports:
       web:
+        asDefault: true
         hostPort: ${WEB_PORT}
         proxyProtocol:
           trustedIPs:
             - ${PROXY_CIDR}
       websecure:
+        asDefault: true
         hostPort: ${WEBSECURE_PORT}
         proxyProtocol:
           trustedIPs:
@@ -61,6 +63,8 @@ spec:
         metadata:
           name: tcp-${s.port}
           namespace: ${s.namespace}
+          annotations:
+            kubernetes.io/ingress.class: traefik
         spec:
           entryPoints:
             - tcp-${s.port}
