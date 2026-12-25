@@ -63,9 +63,8 @@ spec:
         metadata:
           name: tcp-${s.port}
           namespace: ${s.namespace}
-          annotations:
-            kubernetes.io/ingress.class: traefik
         spec:
+          ingressClassName: traefik
           entryPoints:
             - tcp-${s.port}
           routes:
