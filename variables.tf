@@ -328,3 +328,9 @@ variable "traefik_hsts_max_age" {
   default     = 0
   description = "Strict-Transport-Security max-age (with includeSubDomains) that Traefik adds to all HTTPS responses; 0 disables it."
 }
+
+variable "traefik_read_timeout" {
+  type        = string
+  default     = "300s"
+  description = "Longest time Traefik allows for reading a whole request, body included, on the HTTP(S) entrypoints. Traefik's own default of 60s cuts off slow uploads that ingress-nginx lets through."
+}

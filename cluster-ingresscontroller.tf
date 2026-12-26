@@ -50,6 +50,7 @@ resource "kubectl_manifest" "traefik_configuration" {
     WEBSECURE_PORT = local.traefik_websecure_port,
     PROXY_CIDR     = var.network_address,
     HSTS_MAX_AGE   = var.traefik_hsts_max_age,
+    READ_TIMEOUT   = var.traefik_read_timeout,
     TCP_SERVICES   = local.traefik_tcp_services,
     TOLERATE_CP    = var.ingress_on_control_plane
   })

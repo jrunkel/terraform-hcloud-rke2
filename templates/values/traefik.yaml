@@ -26,12 +26,18 @@ spec:
         proxyProtocol:
           trustedIPs:
             - ${PROXY_CIDR}
+        transport:
+          respondingTimeouts:
+            readTimeout: ${READ_TIMEOUT}
       websecure:
         asDefault: true
         hostPort: ${WEBSECURE_PORT}
         proxyProtocol:
           trustedIPs:
             - ${PROXY_CIDR}
+        transport:
+          respondingTimeouts:
+            readTimeout: ${READ_TIMEOUT}
 %{ if HSTS_MAX_AGE > 0 ~}
         http:
           middlewares:
